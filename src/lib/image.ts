@@ -1,14 +1,23 @@
 import type { CropMode } from '../types/auction';
 
+export const MAX_RAW_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_COMPRESSED_IMAGE_BYTES = 1024 * 1024; // 1 MB
+export const PHOTO_UPLOAD_HELPER_TEXT =
+  'Upload a clear portrait photo (JPG, PNG, or WebP • Max size: 1 MB)';
+
 /**
- * Compresses & center-crops an uploaded photo via HTML5 Canvas to max 600x600px JPEG (0.8 quality).
- * Returns both a Blob (for Supabase Storage) and a compact dataUrl (for Local Mode persistence & preview).
+ * Validates raw file size (<= 10 MB), compresses & center-crops via HTML5 Canvas
+ * to max 600x600px JPEG (0.8 quality), and enforces a <= 1 MB final payload.
  */
 export async function compressPlayerPhoto(
   file: File,
   playerName: string,
   cropMode: CropMode = 'circle'
 ): Promise<{ blob: Blob; dataUrl: string; filePath: string }> {
+  if (file.size > MAX_RAW_IMAGE_BYTES) {
+    throw new Error('Selected file is larger than 10 MB. Please choose a smaller image.');
+  }
+
   const MAX_DIMENSION = 600;
   const JPEG_QUALITY = 0.8;
 
@@ -26,7 +35,7 @@ export async function compressPlayerPhoto(
     image.src = rawDataUrl;
   });
 
-  // Center-crop to square when Circle Stage Crop or Square Card Crop is used so podium portraits stay crisp
+  // Center-crop to square so Circle Stage Crop & Square Card Crop stay crisp
   const minSide = Math.min(img.width, img.height);
   const sx = Math.floor((img.width - minSide) / 2);
   const sy = Math.floor((img.height - minSide) / 2);
@@ -45,13 +54,10 @@ export async function compressPlayerPhoto(
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (cropMode === 'circle') {
-    // Draw full square JPEG so CSS rounded-full renders cleanly without edge artifacts
     ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, canvas.width, canvas.height);
   } else {
     ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, canvas.width, canvas.height);
   }
-
-  const compressedDataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
@@ -66,6 +72,12 @@ export async function compressPlayerPhoto(
       JPEG_QUALITY
     );
   });
+
+  if (blob.size > MAX_COMPRESSED_IMAGE_BYTES) {
+    throw new Error('Photo must be under 1 MB. Please choose a smaller image.');
+  }
+
+  const compressedDataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 
   const cleanName =
     playerName

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Camera, Loader2, UserPlus, X } from 'lucide-react';
-import { compressPlayerPhoto } from '../../lib/image';
+import { PHOTO_UPLOAD_HELPER_TEXT, compressPlayerPhoto } from '../../lib/image';
 import {
   PLAYING_STYLES_BY_POSITION,
   TOURNAMENT_RULES,
@@ -35,9 +35,11 @@ export function AddPlayerModal({ open, onClose, onAdded }: AddPlayerModalProps) 
   const [initialStatus, setInitialStatus] = useState<PlayerStatus>('approved');
   const [bio, setBio] = useState('');
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
   const [photoFilePath, setPhotoFilePath] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
@@ -50,9 +52,11 @@ export function AddPlayerModal({ open, onClose, onAdded }: AddPlayerModalProps) 
   if (!open) return null;
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
     setError(null);
+    setPhotoError(null);
     setCompressing(true);
     try {
       const res = await compressPlayerPhoto(file, fullName || 'player', 'circle');
@@ -60,7 +64,14 @@ export function AddPlayerModal({ open, onClose, onAdded }: AddPlayerModalProps) 
       setPhotoBlob(res.blob);
       setPhotoFilePath(res.filePath);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to compress photo.');
+      const msg = err instanceof Error ? err.message : 'Failed to compress photo.';
+      setPhotoError(msg);
+      setPhotoDataUrl(null);
+      setPhotoBlob(null);
+      setPhotoFilePath(null);
+      setPhotoError(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      inputEl.value = '';
     } finally {
       setCompressing(false);
     }
@@ -112,6 +123,8 @@ export function AddPlayerModal({ open, onClose, onAdded }: AddPlayerModalProps) 
       setPhotoDataUrl(null);
       setPhotoBlob(null);
       setPhotoFilePath(null);
+      setPhotoError(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       await onAdded();
       onClose();
     } catch (err) {
@@ -304,31 +317,46 @@ export function AddPlayerModal({ open, onClose, onAdded }: AddPlayerModalProps) 
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-xl bg-[#090814] border border-slate-800 p-3">
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-200 cursor-pointer">
-              {compressing ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Camera className="w-3.5 h-3.5" />
+          <div className="space-y-2 rounded-xl bg-[#090814] border border-slate-800 p-3">
+            <div className="flex items-center gap-3">
+              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-200 cursor-pointer flex-shrink-0">
+                {compressing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Camera className="w-3.5 h-3.5" />
+                )}
+                <span>{photoDataUrl ? 'Change Photo' : 'Upload Photo (Optional)'}</span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/*"
+                  onChange={handlePhotoChange}
+                  className="hidden"
+                />
+              </label>
+              {photoDataUrl && (
+                <img
+                  src={photoDataUrl}
+                  alt="Preview"
+                  className="w-10 h-10 rounded-full object-cover border border-amber-400 flex-shrink-0"
+                />
               )}
-              <span>{photoDataUrl ? 'Change Photo' : 'Upload Photo (Optional)'}</span>
-              <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
-            </label>
-            {photoDataUrl && (
-              <img
-                src={photoDataUrl}
-                alt="Preview"
-                className="w-10 h-10 rounded-full object-cover border border-amber-400"
+              <input
+                type="text"
+                maxLength={140}
+                value={bio}
+                onChange={(e) => setBio(e.target.value.slice(0, 140))}
+                placeholder="Short bio / achievement (optional)"
+                className="flex-1 bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none min-w-0"
               />
+            </div>
+            <p className="text-[11px] text-slate-400">{PHOTO_UPLOAD_HELPER_TEXT}</p>
+            {photoError && (
+              <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>{photoError}</span>
+              </p>
             )}
-            <input
-              type="text"
-              maxLength={140}
-              value={bio}
-              onChange={(e) => setBio(e.target.value.slice(0, 140))}
-              placeholder="Short bio / achievement (optional)"
-              className="flex-1 bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
-            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

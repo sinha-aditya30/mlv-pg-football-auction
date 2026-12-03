@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Camera,
@@ -11,7 +11,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { PlayerCardModal } from '../components/PlayerCardModal';
-import { compressPlayerPhoto } from '../lib/image';
+import { PHOTO_UPLOAD_HELPER_TEXT, compressPlayerPhoto } from '../lib/image';
 import {
   PLAYING_STYLES_BY_POSITION,
   mapPositionToCategory,
@@ -34,11 +34,13 @@ interface RegisterPageProps {
 const POSITIONS: PitchPosition[] = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
 
 export function RegisterPage({ registrationOpen, onRegistered }: RegisterPageProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [cropMode, setCropMode] = useState<CropMode>('circle');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
   const [photoFilePath, setPhotoFilePath] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
 
   const [fullName, setFullName] = useState('');
@@ -73,7 +75,13 @@ export function RegisterPage({ registrationOpen, onRegistered }: RegisterPagePro
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Failed to process photo.');
+        const msg = err instanceof Error ? err.message : 'Failed to process photo.';
+        setPhotoError(msg);
+        setPhotoFile(null);
+        setPhotoBlob(null);
+        setPhotoDataUrl(null);
+        setPhotoFilePath(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
       })
       .finally(() => {
         if (active) setCompressing(false);
@@ -84,18 +92,26 @@ export function RegisterPage({ registrationOpen, onRegistered }: RegisterPagePro
   }, [cropMode, photoFile]);
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
     setError(null);
-    setPhotoFile(file);
+    setPhotoError(null);
     setCompressing(true);
     try {
       const res = await compressPlayerPhoto(file, fullName || 'player', cropMode);
+      setPhotoFile(file);
       setPhotoBlob(res.blob);
       setPhotoDataUrl(res.dataUrl);
       setPhotoFilePath(res.filePath);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to process photo.');
+      const msg = err instanceof Error ? err.message : 'Failed to process photo.';
+      setPhotoError(msg);
+      setPhotoFile(null);
+      setPhotoBlob(null);
+      setPhotoDataUrl(null);
+      setPhotoFilePath(null);
+      inputEl.value = '';
     } finally {
       setCompressing(false);
     }
@@ -152,6 +168,8 @@ export function RegisterPage({ registrationOpen, onRegistered }: RegisterPagePro
       setPhotoDataUrl(null);
       setPhotoBlob(null);
       setPhotoFilePath(null);
+      setPhotoError(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       await onRegistered();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.');
@@ -279,15 +297,20 @@ export function RegisterPage({ registrationOpen, onRegistered }: RegisterPagePro
                     </>
                   )}
                   <input
+                    ref={fileInputRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/*"
+                    accept="image/jpeg,image/png,image/webp,image/*"
                     onChange={handlePhotoSelect}
                     className="hidden"
                   />
                 </label>
-                <p className="text-[11px] text-slate-400">
-                  Auto-crops &amp; compresses via Canvas (≤600×600 JPEG) for the Proscenium Auction Arch and Squad Cards.
-                </p>
+                <p className="text-[11px] text-slate-400">{PHOTO_UPLOAD_HELPER_TEXT}</p>
+                {photoError && (
+                  <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>{photoError}</span>
+                  </p>
+                )}
               </div>
             </div>
 
