@@ -10,10 +10,11 @@ export interface UpsertTeamInput {
   id?: string;
   name: string;
   captain: string;
+  owner: string;
   color: string;
   initial_purse: number;
-  required_gk: number;
-  required_outfield: number;
+  required_gk?: number;
+  required_outfield?: number;
   squad_size: number;
 }
 
@@ -37,6 +38,7 @@ export interface DataProvider {
   upsertTeam(input: UpsertTeamInput): Promise<void>;
   deleteTeam(teamId: string): Promise<void>;
   seedDefaultTeams(): Promise<number>;
+  syncOfficialRetentions(): Promise<{ teamsUpdated: number; retainedCount: number }>;
   clearLocalDemoData?(): Promise<void>;
   resetDemoData?(): Promise<void>;
 }

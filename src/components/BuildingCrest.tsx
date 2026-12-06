@@ -1,18 +1,83 @@
+import { useState } from 'react';
 import type { BuildingCrestKey } from '../types/auction';
 
 interface BuildingCrestProps {
   crestKey: BuildingCrestKey;
+  teamName?: string;
   color?: string;
   size?: number;
 }
 
-export function BuildingCrest({ crestKey, color = '#EAB308', size = 36 }: BuildingCrestProps) {
+const CREST_LOGO_MAP: Partial<Record<BuildingCrestKey, string>> = {
+  parmeshwar: '/logos/parmeshwar-niwas.jpg',
+  shiv: '/logos/shiv-niwas.jpg',
+  ganesh: '/logos/ganesh-niwas.jpg',
+  kartikeya: '/logos/kartikeya-niwas.jpg',
+  new: '/logos/kartikeya-niwas.jpg',
+  shankar: '/logos/shankar-niwas.jpg',
+  mess: '/logos/shankar-niwas.jpg',
+};
+
+export function resolveBuildingLogo(
+  crestKey: BuildingCrestKey,
+  teamName?: string
+): string | null {
+  if (CREST_LOGO_MAP[crestKey]) {
+    return CREST_LOGO_MAP[crestKey]!;
+  }
+  const normalized = (teamName ?? '').trim().toLowerCase();
+  if (!normalized) return null;
+  if (normalized.includes('parmeshwar') || normalized.includes('prameshwar')) {
+    return '/logos/parmeshwar-niwas.jpg';
+  }
+  if (normalized.includes('shiv')) {
+    return '/logos/shiv-niwas.jpg';
+  }
+  if (normalized.includes('ganesh')) {
+    return '/logos/ganesh-niwas.jpg';
+  }
+  if (normalized.includes('kartikeya') || normalized.includes('new')) {
+    return '/logos/kartikeya-niwas.jpg';
+  }
+  if (normalized.includes('shankar') || normalized.includes('mess')) {
+    return '/logos/shankar-niwas.jpg';
+  }
+  return null;
+}
+
+export function BuildingCrest({
+  crestKey,
+  teamName,
+  color = '#EAB308',
+  size = 36,
+}: BuildingCrestProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const logoSrc = resolveBuildingLogo(crestKey, teamName);
+
+  if (logoSrc && failedSrc !== logoSrc) {
+    return (
+      <div
+        style={{ width: size, height: size, borderColor: `${color}99` }}
+        className="flex-shrink-0 rounded-xl overflow-hidden border bg-[#06060b] shadow-md flex items-center justify-center"
+      >
+        <img
+          src={logoSrc}
+          alt={teamName ? `${teamName} Logo` : `${crestKey} Logo`}
+          onError={() => setFailedSrc(logoSrc)}
+          className="w-full h-full object-contain"
+        />
+      </div>
+    );
+  }
+
   const palette: Record<BuildingCrestKey, { bg: string; stroke: string; symbol: string }> = {
     parmeshwar: { bg: '#1E3A8A', stroke: '#93C5FD', symbol: 'P' },
     shiv: { bg: '#0E7490', stroke: '#67E8F9', symbol: 'S' },
     ganesh: { bg: '#991B1B', stroke: '#FCA5A5', symbol: 'G' },
-    new: { bg: '#065F46', stroke: '#6EE7B7', symbol: 'N' },
-    mess: { bg: '#92400E', stroke: '#FCD34D', symbol: 'M' },
+    new: { bg: '#065F46', stroke: '#6EE7B7', symbol: 'K' },
+    kartikeya: { bg: '#065F46', stroke: '#6EE7B7', symbol: 'K' },
+    mess: { bg: '#92400E', stroke: '#FCD34D', symbol: 'SH' },
+    shankar: { bg: '#92400E', stroke: '#FCD34D', symbol: 'SH' },
     default: { bg: '#1E1B4B', stroke: color, symbol: '★' },
   };
 
@@ -45,7 +110,7 @@ export function BuildingCrest({ crestKey, color = '#EAB308', size = 36 }: Buildi
         y="29"
         textAnchor="middle"
         fill="#FEF08A"
-        fontSize="16"
+        fontSize={cfg.symbol.length > 1 ? '13' : '16'}
         fontWeight="800"
         fontFamily="Cinzel, Georgia, serif"
       >

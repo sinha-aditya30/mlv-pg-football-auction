@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   DoorClosed,
   Download,
@@ -79,7 +78,7 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
             BUILDING SQUADS, ANALYTICS &amp; PLAYER POOL
           </h2>
           <p className="text-xs sm:text-sm text-slate-400">
-            Mandatory Season 2026 Quota: 10 Players per Building (2 Goalkeepers + 8 Outfield) • 10,000-Pt Purse
+            Season 2026 Format: Up to 10 Players per Building (Any Position) • 10,000-Pt Purse
           </p>
         </div>
 
@@ -108,20 +107,23 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
               className={`rounded-2xl bg-[#0D0C1D] border p-5 space-y-4 ${
                 summary.isComplete
                   ? 'border-emerald-500/55 shadow-[0_0_24px_rgba(16,185,129,0.2)]'
-                  : summary.needsMandatoryAttention
-                    ? 'border-amber-500/60'
-                    : 'border-amber-500/30'
+                  : 'border-amber-500/30'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <BuildingCrest crestKey={team.crest_key} color={team.color} size={42} />
+                  <BuildingCrest
+                    crestKey={team.crest_key}
+                    teamName={team.name}
+                    color={team.color}
+                    size={52}
+                  />
                   <div className="min-w-0">
                     <h3 className="font-display text-lg font-extrabold uppercase text-white truncate">
                       {team.name}
                     </h3>
                     <p className="text-xs text-slate-400 truncate">
-                      Captain: {team.captain || 'TBA'}
+                      Capt: {team.captain || 'TBA'} • Owner: {team.owner || 'TBA'}
                     </p>
                   </div>
                 </div>
@@ -129,12 +131,7 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
                 {summary.isComplete ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Compliant 10/10
-                  </span>
-                ) : summary.needsMandatoryAttention ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    Quota Watch
+                    Full {team.squad_size}/{team.squad_size}
                   </span>
                 ) : (
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-300">
@@ -162,32 +159,8 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
                 </div>
               </div>
 
-              {/* Quotas */}
-              <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
-                <div
-                  className={`rounded-lg py-1.5 border ${
-                    summary.remainingGK === 0
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                      : 'bg-[#090814] border-slate-800 text-amber-300'
-                  }`}
-                >
-                  <div className="text-[10px] text-slate-400 font-sans">GK</div>
-                  <strong>
-                    {summary.gkCount}/{team.required_gk}
-                  </strong>
-                </div>
-                <div
-                  className={`rounded-lg py-1.5 border ${
-                    summary.remainingOutfield === 0
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                      : 'bg-[#090814] border-slate-800 text-cyan-300'
-                  }`}
-                >
-                  <div className="text-[10px] text-slate-400 font-sans">Outfield</div>
-                  <strong>
-                    {summary.outfieldCount}/{team.required_outfield}
-                  </strong>
-                </div>
+              {/* Squad Slots */}
+              <div className="grid grid-cols-2 gap-2 text-center font-mono text-xs">
                 <div
                   className={`rounded-lg py-1.5 border ${
                     summary.isComplete
@@ -195,10 +168,14 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
                       : 'bg-[#090814] border-slate-800 text-white'
                   }`}
                 >
-                  <div className="text-[10px] text-slate-400 font-sans">Total</div>
+                  <div className="text-[10px] text-slate-400 font-sans">Players Signed</div>
                   <strong>
                     {summary.totalCount}/{team.squad_size}
                   </strong>
+                </div>
+                <div className="rounded-lg py-1.5 border bg-[#090814] border-slate-800 text-cyan-300">
+                  <div className="text-[10px] text-slate-400 font-sans">Slots Open</div>
+                  <strong>{summary.remainingSlots}</strong>
                 </div>
               </div>
 
@@ -207,7 +184,9 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
                 <div className="text-[11px] uppercase tracking-wider text-slate-400 flex items-center justify-between">
                   <span>Signed Roster</span>
                   <span>
-                    Needs {summary.remainingGK} GK • {summary.remainingOutfield} Outfield
+                    {summary.isComplete
+                      ? 'Squad Full'
+                      : `${summary.remainingSlots} slot${summary.remainingSlots === 1 ? '' : 's'} open`}
                   </span>
                 </div>
                 {summary.squadPlayers.length === 0 ? (
@@ -232,9 +211,14 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
                               : p.pitch_position.slice(0, 3).toUpperCase()}
                           </span>
                           <span className="text-slate-200 truncate">{p.full_name}</span>
+                          {p.is_retained && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-200 border border-amber-400/40">
+                              {p.retention_role || 'Retained'}
+                            </span>
+                          )}
                         </div>
                         <span className="font-mono text-emerald-400 flex-shrink-0">
-                          {(p.sold_price ?? 0).toLocaleString()}
+                          {p.is_retained ? 'RETAINED' : (p.sold_price ?? 0).toLocaleString()}
                         </span>
                       </div>
                     ))}
@@ -315,7 +299,11 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
                       <h4 className="font-display text-lg font-bold uppercase text-white truncate">
                         {player.full_name}
                       </h4>
-                      <StatusBadge status={player.status} />
+                      <StatusBadge
+                        status={player.status}
+                        isRetained={player.is_retained}
+                        retentionRole={player.retention_role}
+                      />
                     </div>
                     <CategoryBadge
                       category={player.squad_category}
@@ -340,9 +328,11 @@ export function SquadsPage({ players, teams, auctionState }: SquadsPageProps) {
                     </span>
                   </div>
 
-                  {player.status === 'sold' && player.sold_price ? (
+                  {player.status === 'sold' ? (
                     <span className="font-mono font-bold text-emerald-400">
-                      {formatPoints(player.sold_price)}
+                      {player.is_retained
+                        ? `Retained${player.retention_role ? ` (${player.retention_role})` : ''}`
+                        : formatPoints(player.sold_price)}
                       {soldTeam ? ` • ${soldTeam.name}` : ''}
                     </span>
                   ) : (

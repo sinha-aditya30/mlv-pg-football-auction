@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   DoorClosed,
   Footprints,
@@ -21,7 +20,6 @@ import {
   formatPoints,
   getEffectiveMinBasePrice,
   getNextMinimumBid,
-  getTeamQuotaSummary,
 } from '../../lib/rulebook';
 import { auctionService } from '../../services/auctionService';
 import type {
@@ -109,8 +107,6 @@ export function LiveConsoleTab({
     [players, activePlayer?.id]
   );
 
-  const availablePoolCount = approvedPlayers.length + unsoldPlayers.length;
-
   const teamEvaluations = useMemo(
     () =>
       teams.map((team) =>
@@ -124,14 +120,6 @@ export function LiveConsoleTab({
         )
       ),
     [teams, players, activePlayer, nextMinBid, auctionState.highest_bidder_id, minBasePrice]
-  );
-
-  const teamsWithQuotaAlerts = useMemo(
-    () =>
-      teams
-        .map((t) => getTeamQuotaSummary(t, players, availablePoolCount, minBasePrice))
-        .filter((s) => !s.isComplete && (s.needsMandatoryAttention || availablePoolCount <= 12)),
-    [teams, players, availablePoolCount, minBasePrice]
   );
 
   const stagePlayer = async (player: Player) => {
@@ -310,26 +298,6 @@ export function LiveConsoleTab({
         </div>
       )}
 
-      {teamsWithQuotaAlerts.length > 0 && (
-        <div className="rounded-2xl bg-amber-500/10 border border-amber-500/45 px-4 py-3 flex flex-wrap items-center gap-3 text-xs text-amber-200">
-          <div className="flex items-center gap-2 font-bold text-amber-300">
-            <AlertTriangle className="w-4 h-4" />
-            <span>Quota Compliance Watch ({availablePoolCount} pool players left):</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {teamsWithQuotaAlerts.map((s) => (
-              <span
-                key={s.team.id}
-                className="px-2.5 py-1 rounded-lg bg-[#090814] border border-amber-500/30 font-medium"
-              >
-                {s.team.name}: needs <strong className="text-amber-300">{s.remainingGK} GK</strong>,{' '}
-                <strong className="text-cyan-300">{s.remainingOutfield} OUT</strong>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Stage Controls */}
       <div className="rounded-2xl bg-[#0D0C1D] border border-amber-500/35 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -496,7 +464,12 @@ export function LiveConsoleTab({
                 </span>
                 {highestTeam ? (
                   <span className="inline-flex items-center gap-2 font-display text-lg font-bold uppercase text-cyan-200 truncate">
-                    <BuildingCrest crestKey={highestTeam.crest_key} color={highestTeam.color} size={22} />
+                    <BuildingCrest
+                      crestKey={highestTeam.crest_key}
+                      teamName={highestTeam.name}
+                      color={highestTeam.color}
+                      size={28}
+                    />
                     <span>
                       {highestTeam.name} •{' '}
                       <span className="text-amber-300 font-mono">
@@ -646,7 +619,12 @@ export function LiveConsoleTab({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <BuildingCrest crestKey={team.crest_key} color={team.color} size={32} />
+                        <BuildingCrest
+                          crestKey={team.crest_key}
+                          teamName={team.name}
+                          color={team.color}
+                          size={38}
+                        />
                         <div className="min-w-0">
                           <div className="font-display text-base font-bold uppercase text-white truncate">
                             {team.name}
@@ -674,8 +652,11 @@ export function LiveConsoleTab({
 
                     <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
                       <span className="font-mono">
-                        GK {ev.summary.gkCount}/{team.required_gk} • OUT {ev.summary.outfieldCount}/
-                        {team.required_outfield} • {ev.summary.totalCount}/{team.squad_size}
+                        Squad: {ev.summary.totalCount}/{team.squad_size} (
+                        {ev.summary.remainingSlots === 0
+                          ? 'Full'
+                          : `${ev.summary.remainingSlots} open`}
+                        )
                       </span>
                       <span className="font-mono text-cyan-300">
                         Max Bid: {ev.maxAllowedBid.toLocaleString()}

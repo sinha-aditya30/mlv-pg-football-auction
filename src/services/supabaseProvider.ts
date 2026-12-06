@@ -1,6 +1,8 @@
 import {
+  OFFICIAL_TEAM_LEADERSHIP,
   TOURNAMENT_RULES,
   evaluateTeamBidEligibility,
+  findOfficialRetentionMatch,
   getEffectiveMinBasePrice,
   getNextMinimumBid,
   mapPositionToCategory,
@@ -441,11 +443,12 @@ export const supabaseProvider: DataProvider = {
         .update({
           name: input.name.trim(),
           captain: input.captain.trim(),
+          owner: input.owner.trim(),
           color: input.color,
           initial_purse: input.initial_purse,
           remaining_purse: Math.max(0, input.initial_purse - spent),
-          required_gk: input.required_gk,
-          required_outfield: input.required_outfield,
+          required_gk: input.required_gk ?? 0,
+          required_outfield: input.required_outfield ?? 0,
           squad_size: input.squad_size,
         })
         .eq('id', input.id);
@@ -455,11 +458,12 @@ export const supabaseProvider: DataProvider = {
         name: input.name.trim(),
         crest_key: 'default',
         captain: input.captain.trim(),
+        owner: input.owner.trim(),
         color: input.color,
         initial_purse: input.initial_purse,
         remaining_purse: input.initial_purse,
-        required_gk: input.required_gk,
-        required_outfield: input.required_outfield,
+        required_gk: input.required_gk ?? 0,
+        required_outfield: input.required_outfield ?? 0,
         squad_size: input.squad_size,
       });
       if (error) throw new Error(error.message);
@@ -483,5 +487,57 @@ export const supabaseProvider: DataProvider = {
     const { error } = await supabase.from('teams').insert(missing);
     if (error) throw new Error(error.message);
     return missing.length;
+  },
+
+  async syncOfficialRetentions(): Promise<{ teamsUpdated: number; retainedCount: number }> {
+    const snap = await this.getSnapshot(false);
+    let teamsUpdated = 0;
+    let retainedCount = 0;
+
+    for (const team of snap.teams) {
+      const entry = Object.entries(OFFICIAL_TEAM_LEADERSHIP).find(
+        ([k]) => k.toLowerCase() === team.name.trim().toLowerCase()
+      );
+      if (!entry) continue;
+      const [, leaders] = entry;
+      if (team.captain !== leaders.captain || team.owner !== leaders.owner) {
+        const { error } = await supabase
+          .from('teams')
+          .update({ captain: leaders.captain, owner: leaders.owner })
+          .eq('id', team.id);
+        if (error) {
+          throw new Error(
+            `${error.message} — If columns are missing, run supabase/retention_migration.sql in Supabase SQL Editor.`
+          );
+        }
+        teamsUpdated += 1;
+      }
+    }
+
+    for (const player of snap.players) {
+      const match = findOfficialRetentionMatch(player, snap.teams);
+      if (!match) continue;
+      const { error } = await supabase
+        .from('players')
+        .update({
+          status: 'sold',
+          team_id: match.team.id,
+          sold_price: player.sold_price ?? 0,
+          is_retained: true,
+          retention_role: match.role,
+        })
+        .eq('id', player.id);
+      if (error) {
+        throw new Error(
+          `${error.message} — Run supabase/retention_migration.sql in Supabase SQL Editor first.`
+        );
+      }
+      if (snap.auctionState.active_player_id === player.id) {
+        await this.stagePlayer(null);
+      }
+      retainedCount += 1;
+    }
+
+    return { teamsUpdated, retainedCount };
   },
 };

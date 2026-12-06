@@ -14,7 +14,14 @@ import {
 import { exportPlayersToCsv } from '../../lib/csv';
 import { TOURNAMENT_RULES, formatPoints } from '../../lib/rulebook';
 import { auctionService } from '../../services/auctionService';
-import type { AuctionState, DataProviderMode, Player, PlayerStatus, Team } from '../../types/auction';
+import type {
+  AuctionState,
+  DataProviderMode,
+  Player,
+  PlayerStatus,
+  RetentionRole,
+  Team,
+} from '../../types/auction';
 import { CategoryBadge, StatusBadge } from '../StatusBadge';
 
 interface PlayersAdminTabProps {
@@ -77,11 +84,44 @@ export function PlayersAdminTab({
       if (status !== 'sold') {
         patch.team_id = null;
         patch.sold_price = null;
+        patch.is_retained = false;
+        patch.retention_role = null;
       }
       await auctionService.updatePlayer(player.id, patch);
       await onRefresh();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Failed to update status.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRetainPlayer = async (player: Player, role: RetentionRole) => {
+    const matchedTeam =
+      teams.find((t) => t.name.trim().toLowerCase() === player.building_name.trim().toLowerCase()) ??
+      teams[0];
+    if (!matchedTeam) {
+      setFeedback('Seed the 5 building teams before retaining players.');
+      return;
+    }
+
+    setBusyId(player.id);
+    setFeedback(null);
+    try {
+      await auctionService.updatePlayer(player.id, {
+        status: 'sold',
+        team_id: matchedTeam.id,
+        sold_price: 0,
+        is_retained: true,
+        retention_role: role,
+      });
+      await onRefresh();
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? `${err.message} (Run supabase/retention_migration.sql if DB columns are not added yet.)`
+          : 'Failed to retain player.'
+      );
     } finally {
       setBusyId(null);
     }
@@ -306,7 +346,11 @@ export function PlayersAdminTab({
                       <h3 className="font-display text-lg font-bold uppercase text-white">
                         {player.full_name}
                       </h3>
-                      <StatusBadge status={player.status} />
+                      <StatusBadge
+                        status={player.status}
+                        isRetained={player.is_retained}
+                        retentionRole={player.retention_role}
+                      />
                       <CategoryBadge
                         category={player.squad_category}
                         position={player.pitch_position}
@@ -323,9 +367,11 @@ export function PlayersAdminTab({
                           {player.phone}
                         </span>
                       )}
-                      {team && player.sold_price && (
+                      {team && (
                         <span className="text-emerald-400 font-semibold">
-                          Sold to {team.name} ({formatPoints(player.sold_price)})
+                          {player.is_retained
+                            ? `Retained${player.retention_role ? ` (${player.retention_role})` : ''} • ${team.name}`
+                            : `Sold to ${team.name} (${formatPoints(player.sold_price)})`}
                         </span>
                       )}
                     </div>
@@ -383,6 +429,31 @@ export function PlayersAdminTab({
                       Reject
                     </button>
                   )}
+
+                  {player.status !== 'sold' ? (
+                    <select
+                      value=""
+                      disabled={isBusy || teams.length === 0}
+                      onChange={(e) => {
+                        const val = e.target.value as RetentionRole | '';
+                        if (val) void handleRetainPlayer(player, val);
+                      }}
+                      className="rounded-xl bg-[#090814] border border-amber-500/35 px-2.5 py-2 text-xs font-semibold text-amber-200 focus:outline-none"
+                    >
+                      <option value="">Retain as...</option>
+                      <option value="Captain">Retain as Captain</option>
+                      <option value="Owner">Retain as Owner</option>
+                    </select>
+                  ) : player.is_retained ? (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleStatusChange(player, 'approved')}
+                      className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
+                    >
+                      Unretain
+                    </button>
+                  ) : null}
 
                   <button
                     type="button"

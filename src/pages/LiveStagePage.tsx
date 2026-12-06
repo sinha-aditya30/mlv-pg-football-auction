@@ -67,7 +67,7 @@ export function LiveStagePage({
               TOURNAMENT PORTALS &amp; LIVE DATABASE PULSE
             </h2>
             <p className="text-xs sm:text-sm text-slate-400">
-              All 5 participating buildings sync in real time with strict +100 bid increments and 2 GK + 8 Outfield quotas.
+              All 5 participating buildings sync in real time with strict +100 bid increments and a 10-player squad cap.
             </p>
           </div>
           <button
@@ -168,7 +168,7 @@ export function LiveStagePage({
                 SQUADS, ANALYTICS &amp; EXPORTS
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Inspect building rosters, remaining purses, GK/Outfield quotas, player pool, and download reports.
+                Inspect building rosters, remaining purses, squad slots, player pool, and download reports.
               </p>
             </div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300 group-hover:translate-x-1 transition-transform">

@@ -12,6 +12,7 @@ import {
   KeyRound,
   Plus,
   Settings2,
+  ShieldCheck,
   Sparkles,
   Trash2,
   User,
@@ -55,12 +56,9 @@ export function TeamsAdminTab({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [captain, setCaptain] = useState('');
+  const [owner, setOwner] = useState('');
   const [color, setColor] = useState('#EAB308');
   const [initialPurse, setInitialPurse] = useState(String(TOURNAMENT_RULES.INITIAL_PURSE));
-  const [requiredGK, setRequiredGK] = useState(String(TOURNAMENT_RULES.REQUIRED_GK));
-  const [requiredOutfield, setRequiredOutfield] = useState(
-    String(TOURNAMENT_RULES.REQUIRED_OUTFIELD)
-  );
   const [squadSize, setSquadSize] = useState(String(TOURNAMENT_RULES.SQUAD_SIZE));
 
   const [busy, setBusy] = useState(false);
@@ -113,10 +111,9 @@ export function TeamsAdminTab({
     setEditingId(null);
     setName('');
     setCaptain('');
+    setOwner('');
     setColor('#EAB308');
     setInitialPurse(String(TOURNAMENT_RULES.INITIAL_PURSE));
-    setRequiredGK(String(TOURNAMENT_RULES.REQUIRED_GK));
-    setRequiredOutfield(String(TOURNAMENT_RULES.REQUIRED_OUTFIELD));
     setSquadSize(String(TOURNAMENT_RULES.SQUAD_SIZE));
   };
 
@@ -124,10 +121,9 @@ export function TeamsAdminTab({
     setEditingId(team.id);
     setName(team.name);
     setCaptain(team.captain);
+    setOwner(team.owner ?? '');
     setColor(team.color);
     setInitialPurse(String(team.initial_purse));
-    setRequiredGK(String(team.required_gk));
-    setRequiredOutfield(String(team.required_outfield));
     setSquadSize(String(team.squad_size));
     setShowManageDrawer(true);
   };
@@ -137,16 +133,10 @@ export function TeamsAdminTab({
     setFeedback(null);
 
     const parsedPurse = Math.max(0, Math.round(Number(initialPurse)));
-    const parsedGK = Math.max(0, Math.round(Number(requiredGK)));
-    const parsedOutfield = Math.max(0, Math.round(Number(requiredOutfield)));
     const parsedSquad = Math.max(1, Math.round(Number(squadSize)));
 
     if (!name.trim()) {
       setFeedback('Building / Team name is required.');
-      return;
-    }
-    if (parsedGK + parsedOutfield !== parsedSquad) {
-      setFeedback('Required GK + Required Outfield must equal Total Squad Size (default 2 + 8 = 10).');
       return;
     }
 
@@ -156,10 +146,11 @@ export function TeamsAdminTab({
         id: editingId ?? undefined,
         name,
         captain,
+        owner,
         color,
         initial_purse: parsedPurse,
-        required_gk: parsedGK,
-        required_outfield: parsedOutfield,
+        required_gk: 0,
+        required_outfield: 0,
         squad_size: parsedSquad,
       });
       resetForm();
@@ -182,6 +173,22 @@ export function TeamsAdminTab({
       await onRefresh();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Failed to seed default teams.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSyncLeadershipAndRetentions = async () => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await auctionService.syncOfficialRetentions();
+      setFeedback(
+        `Synced official leadership (${res.teamsUpdated} teams updated) & marked ${res.retainedCount} registered Captain/Owner player(s) as Retained.`
+      );
+      await onRefresh();
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Failed to sync leadership & retentions.');
     } finally {
       setBusy(false);
     }
@@ -214,7 +221,7 @@ export function TeamsAdminTab({
                 : `Only ${teams.length} of ${TOURNAMENT_RULES.TEAMS_COUNT} Default Building Teams Found`}
             </h3>
             <p className="text-xs text-slate-300">
-              Seed Parmeshwar Niwas, Shiv Niwas, Ganesh Niwas, New Building, and Mess Building with 10,000 purse &amp; 2 GK + 8 Outfield quotas.
+              Seed Parmeshwar Niwas, Shiv Niwas, Ganesh Niwas, Kartikeya Niwas, and Shankar Niwas with 10,000 purse &amp; up to 10 players per squad.
             </p>
           </div>
           <button
@@ -283,7 +290,16 @@ export function TeamsAdminTab({
             SELECT BUILDING TO INSPECT SYNCED ROSTER &amp; EXPORTS
           </h3>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleSyncLeadershipAndRetentions}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[11px] font-bold text-amber-200"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Sync Captains, Owners &amp; Retentions
+            </button>
             {teams.length >= TOURNAMENT_RULES.TEAMS_COUNT && (
               <button
                 type="button"
@@ -327,7 +343,12 @@ export function TeamsAdminTab({
                     : 'bg-[#0D0C1D] hover:bg-[#14122b] border-slate-800 hover:border-amber-500/45'
                 }`}
               >
-                <BuildingCrest crestKey={team.crest_key} color={team.color} size={38} />
+                <BuildingCrest
+                  crestKey={team.crest_key}
+                  teamName={team.name}
+                  color={team.color}
+                  size={46}
+                />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="font-display text-base font-bold uppercase text-white truncate">
                     {team.name}
@@ -336,8 +357,10 @@ export function TeamsAdminTab({
                     {team.remaining_purse.toLocaleString()} Pts
                   </div>
                   <div className="font-mono text-[10px] text-slate-300">
-                    {summary.totalCount}/{team.squad_size} • GK {summary.gkCount}/
-                    {team.required_gk} • OUT {summary.outfieldCount}/{team.required_outfield}
+                    {summary.totalCount}/{team.squad_size} Players •{' '}
+                    {summary.remainingSlots === 0
+                      ? 'Full'
+                      : `${summary.remainingSlots} open`}
                   </div>
                 </div>
               </button>
@@ -354,7 +377,7 @@ export function TeamsAdminTab({
               <h4 className="font-display text-base font-bold uppercase text-amber-300">
                 {editingId ? 'Edit Building Team' : 'Add Custom Team'}
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="text"
                   required
@@ -370,9 +393,16 @@ export function TeamsAdminTab({
                   placeholder="Captain Name"
                   className="rounded-xl bg-[#090814] border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
+                <input
+                  type="text"
+                  value={owner}
+                  onChange={(e) => setOwner(e.target.value)}
+                  placeholder="Owner Name"
+                  className="rounded-xl bg-[#090814] border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                />
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="flex items-center gap-2 rounded-xl bg-[#090814] border border-slate-700 px-2.5 py-1.5">
                   <input
                     type="color"
@@ -389,22 +419,16 @@ export function TeamsAdminTab({
                   value={initialPurse}
                   onChange={(e) => setInitialPurse(e.target.value)}
                   title="Initial Purse"
+                  placeholder="Purse"
                   className="rounded-xl bg-[#090814] border border-slate-700 px-2.5 py-2 font-mono text-xs text-white"
                 />
                 <input
                   type="number"
                   min={1}
-                  value={requiredGK}
-                  onChange={(e) => setRequiredGK(e.target.value)}
-                  title="Required GK"
-                  className="rounded-xl bg-[#090814] border border-slate-700 px-2.5 py-2 font-mono text-xs text-white"
-                />
-                <input
-                  type="number"
-                  min={1}
-                  value={requiredOutfield}
-                  onChange={(e) => setRequiredOutfield(e.target.value)}
-                  title="Required Outfield"
+                  value={squadSize}
+                  onChange={(e) => setSquadSize(e.target.value)}
+                  title="Max Squad Size"
+                  placeholder="Max Squad Size"
                   className="rounded-xl bg-[#090814] border border-slate-700 px-2.5 py-2 font-mono text-xs text-white"
                 />
               </div>
@@ -437,9 +461,16 @@ export function TeamsAdminTab({
                   className="rounded-xl bg-[#090814] border border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <BuildingCrest crestKey={team.crest_key} color={team.color} size={28} />
+                    <BuildingCrest
+                      crestKey={team.crest_key}
+                      teamName={team.name}
+                      color={team.color}
+                      size={32}
+                    />
                     <span className="font-bold text-white truncate">{team.name}</span>
-                    <span className="text-slate-400 truncate">Capt: {team.captain || 'TBA'}</span>
+                    <span className="text-slate-400 truncate">
+                      Capt: {team.captain || 'TBA'} • Owner: {team.owner || 'TBA'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -472,14 +503,19 @@ export function TeamsAdminTab({
             <div className="flex items-center gap-3.5">
               <BuildingCrest
                 crestKey={selectedTeam.crest_key}
+                teamName={selectedTeam.name}
                 color={selectedTeam.color}
-                size={44}
+                size={52}
               />
               <div>
                 <h3 className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-wide text-white">
                   {selectedTeam.name} — SYNCED ROSTER ({selectedSummary.totalCount}/
                   {selectedTeam.squad_size})
                 </h3>
+                <p className="text-xs text-cyan-200 mt-0.5">
+                  Captain: <strong>{selectedTeam.captain || 'TBA'}</strong> • Owner:{' '}
+                  <strong>{selectedTeam.owner || 'TBA'}</strong>
+                </p>
                 <p className="text-xs font-mono text-slate-300 mt-0.5">
                   Remaining Purse:{' '}
                   <strong className="text-amber-300">
@@ -497,8 +533,11 @@ export function TeamsAdminTab({
                     ).toLocaleString()}{' '}
                     Pts
                   </strong>{' '}
-                  • Quotas: GK {selectedSummary.gkCount}/{selectedTeam.required_gk}, Outfield{' '}
-                  {selectedSummary.outfieldCount}/{selectedTeam.required_outfield}
+                  • Squad: {selectedSummary.totalCount}/{selectedTeam.squad_size} (
+                  {selectedSummary.remainingSlots === 0
+                    ? 'Full'
+                    : `${selectedSummary.remainingSlots} slots open`}
+                  )
                 </p>
               </div>
             </div>
@@ -584,6 +623,11 @@ export function TeamsAdminTab({
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <CategoryBadge category={p.squad_category} position={p.pitch_position} />
+                          {p.is_retained && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/20 text-amber-200 border border-amber-400/50">
+                              Retained{p.retention_role ? ` • ${p.retention_role}` : ''}
+                            </span>
+                          )}
                           <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                             <Footprints className="w-3 h-3 text-cyan-400" />
                             {p.preferred_foot}
@@ -594,7 +638,7 @@ export function TeamsAdminTab({
 
                     <div className="text-right flex-shrink-0">
                       <div className="font-mono text-sm font-extrabold text-emerald-400">
-                        {formatPoints(p.sold_price)}
+                        {p.is_retained ? 'RETAINED' : formatPoints(p.sold_price)}
                       </div>
                       <div className="text-[11px] text-slate-400">
                         {p.building_name} • {p.room_number}

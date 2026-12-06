@@ -270,7 +270,12 @@ export function AuctionStage({ players, teams, auctionState, compact = false }: 
             <div className="rounded-lg bg-gradient-to-r from-cyan-950 via-teal-900 to-cyan-950 border border-cyan-400/60 px-3.5 py-2 flex items-center justify-center gap-2 shadow-tealGlow">
               {highestTeam ? (
                 <>
-                  <BuildingCrest crestKey={highestTeam.crest_key} color={highestTeam.color} size={22} />
+                  <BuildingCrest
+                    crestKey={highestTeam.crest_key}
+                    teamName={highestTeam.name}
+                    color={highestTeam.color}
+                    size={28}
+                  />
                   <span className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-cyan-100 truncate">
                     LEADING: {highestTeam.name} ({displayBid.toLocaleString()} PTS)
                   </span>

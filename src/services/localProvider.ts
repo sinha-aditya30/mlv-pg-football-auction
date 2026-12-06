@@ -1,6 +1,8 @@
 import {
+  OFFICIAL_TEAM_LEADERSHIP,
   TOURNAMENT_RULES,
   evaluateTeamBidEligibility,
+  findOfficialRetentionMatch,
   getEffectiveMinBasePrice,
   getNextMinimumBid,
   mapPositionToCategory,
@@ -422,11 +424,12 @@ export const localProvider: DataProvider = {
         ...existing,
         name: input.name.trim(),
         captain: input.captain.trim(),
+        owner: input.owner.trim(),
         color: input.color,
         initial_purse: input.initial_purse,
         remaining_purse: Math.max(0, input.initial_purse - spent),
-        required_gk: input.required_gk,
-        required_outfield: input.required_outfield,
+        required_gk: input.required_gk ?? 0,
+        required_outfield: input.required_outfield ?? 0,
         squad_size: input.squad_size,
       };
     } else {
@@ -435,11 +438,12 @@ export const localProvider: DataProvider = {
         name: input.name.trim(),
         crest_key: 'default',
         captain: input.captain.trim(),
+        owner: input.owner.trim(),
         color: input.color,
         initial_purse: input.initial_purse,
         remaining_purse: input.initial_purse,
-        required_gk: input.required_gk,
-        required_outfield: input.required_outfield,
+        required_gk: input.required_gk ?? 0,
+        required_outfield: input.required_outfield ?? 0,
         squad_size: input.squad_size,
         created_at: new Date().toISOString(),
       };
@@ -472,6 +476,41 @@ export const localProvider: DataProvider = {
       writeLocalSnapshot(snap);
     }
     return toAdd.length;
+  },
+
+  async syncOfficialRetentions(): Promise<{ teamsUpdated: number; retainedCount: number }> {
+    const snap = readLocalSnapshot();
+    let teamsUpdated = 0;
+    let retainedCount = 0;
+
+    snap.teams = snap.teams.map((t) => {
+      const entry = Object.entries(OFFICIAL_TEAM_LEADERSHIP).find(
+        ([k]) => k.toLowerCase() === t.name.trim().toLowerCase()
+      );
+      if (!entry) return t;
+      const [, leaders] = entry;
+      if (t.captain !== leaders.captain || t.owner !== leaders.owner) {
+        teamsUpdated += 1;
+      }
+      return { ...t, captain: leaders.captain, owner: leaders.owner };
+    });
+
+    snap.players = snap.players.map((p) => {
+      const match = findOfficialRetentionMatch(p, snap.teams);
+      if (!match) return p;
+      retainedCount += 1;
+      return {
+        ...p,
+        status: 'sold',
+        team_id: match.team.id,
+        sold_price: p.sold_price ?? 0,
+        is_retained: true,
+        retention_role: match.role,
+      };
+    });
+
+    writeLocalSnapshot(snap);
+    return { teamsUpdated, retainedCount };
   },
 
   async clearLocalDemoData(): Promise<void> {

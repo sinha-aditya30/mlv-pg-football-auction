@@ -23,7 +23,7 @@ export const supabase = createClient(
 );
 
 export const PUBLIC_PLAYER_COLUMNS =
-  'id, full_name, building_name, room_number, squad_category, pitch_position, preferred_foot, play_style, bio, crop_mode, photo_url, base_price, status, sold_price, team_id, created_at';
+  'id, full_name, building_name, room_number, squad_category, pitch_position, preferred_foot, play_style, bio, crop_mode, photo_url, base_price, status, sold_price, is_retained, retention_role, team_id, created_at';
 
 export const ADMIN_PLAYER_COLUMNS =
-  'id, full_name, building_name, room_number, phone, squad_category, pitch_position, preferred_foot, play_style, bio, crop_mode, photo_url, base_price, status, sold_price, team_id, created_at';
+  'id, full_name, building_name, room_number, phone, squad_category, pitch_position, preferred_foot, play_style, bio, crop_mode, photo_url, base_price, status, sold_price, is_retained, retention_role, team_id, created_at';

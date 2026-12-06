@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { getEffectiveMinBasePrice, getTeamQuotaSummary } from '../lib/rulebook';
 import type { Player, Team } from '../types/auction';
 import { BuildingCrest } from './BuildingCrest';
@@ -35,12 +35,15 @@ export function BuildingTeamsStrip({
                 ? 'border-cyan-400 shadow-tealGlow bg-[#111936]'
                 : summary.isComplete
                   ? 'border-emerald-500/50'
-                  : summary.needsMandatoryAttention
-                    ? 'border-amber-500/70'
-                    : 'border-amber-500/30 hover:border-amber-400/55'
+                  : 'border-amber-500/30 hover:border-amber-400/55'
             }`}
           >
-            <BuildingCrest crestKey={team.crest_key} color={team.color} size={38} />
+            <BuildingCrest
+              crestKey={team.crest_key}
+              teamName={team.name}
+              color={team.color}
+              size={46}
+            />
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-1">
@@ -49,8 +52,6 @@ export function BuildingTeamsStrip({
                 </h3>
                 {summary.isComplete ? (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                ) : summary.needsMandatoryAttention ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
                 ) : null}
               </div>
 
@@ -62,25 +63,10 @@ export function BuildingTeamsStrip({
                 <span className="text-cyan-300">{summary.maxAllowedBid.toLocaleString()}</span>
               </div>
 
-              <div className="flex items-center gap-1.5 text-[10px] font-mono">
-                <span
-                  className={`px-1.5 py-0.5 rounded border ${
-                    summary.remainingGK === 0
-                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                      : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                  }`}
-                >
-                  GK {summary.gkCount}/{team.required_gk}
-                </span>
-                <span
-                  className={`px-1.5 py-0.5 rounded border ${
-                    summary.remainingOutfield === 0
-                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                      : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-200'
-                  }`}
-                >
-                  OUT {summary.outfieldCount}/{team.required_outfield}
-                </span>
+              <div className="text-[10px] font-mono text-slate-400">
+                {summary.isComplete
+                  ? `Squad Full (${team.squad_size}/${team.squad_size})`
+                  : `${summary.remainingSlots} slot${summary.remainingSlots === 1 ? '' : 's'} open`}
               </div>
             </div>
           </div>

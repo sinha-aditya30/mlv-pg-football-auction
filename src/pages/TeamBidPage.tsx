@@ -233,13 +233,18 @@ export function TeamBidPage({
                         : 'bg-[#0D0C1D] hover:bg-[#14122b] border-slate-800 hover:border-amber-500/45'
                     }`}
                   >
-                    <BuildingCrest crestKey={team.crest_key} color={team.color} size={42} />
+                    <BuildingCrest
+                      crestKey={team.crest_key}
+                      teamName={team.name}
+                      color={team.color}
+                      size={52}
+                    />
                     <div className="min-w-0">
                       <div className="font-display text-lg font-extrabold uppercase text-white truncate">
                         {team.name}
                       </div>
                       <div className="text-xs text-slate-400 truncate">
-                        Capt: {team.captain || 'TBA'}
+                        Capt: {team.captain || 'TBA'} • Owner: {team.owner || 'TBA'}
                       </div>
                       <div className="font-mono text-xs text-amber-300 mt-0.5">
                         {formatPoints(team.remaining_purse)}
@@ -259,8 +264,9 @@ export function TeamBidPage({
                 <div className="flex items-center gap-3">
                   <BuildingCrest
                     crestKey={selectedTeamObj.crest_key}
+                    teamName={selectedTeamObj.name}
                     color={selectedTeamObj.color}
-                    size={40}
+                    size={48}
                   />
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
@@ -335,7 +341,12 @@ export function TeamBidPage({
       {/* Captain Identity Bar */}
       <div className="rounded-2xl bg-[#0D0C1D] border border-cyan-500/40 px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <BuildingCrest crestKey={myTeam.crest_key} color={myTeam.color} size={40} />
+          <BuildingCrest
+            crestKey={myTeam.crest_key}
+            teamName={myTeam.name}
+            color={myTeam.color}
+            size={48}
+          />
           <div className="min-w-0">
             <div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">
               Captain Live Bidding Console
@@ -376,17 +387,18 @@ export function TeamBidPage({
           <div className="font-mono text-base sm:text-lg font-extrabold text-cyan-300 mt-0.5">
             {summary.maxAllowedBid.toLocaleString()}
           </div>
-          <div className="text-[10px] text-slate-500">100/slot reserved</div>
+          <div className="text-[10px] text-slate-500">Remaining purse</div>
         </div>
 
         <div className="rounded-xl bg-[#0D0C1D] border border-slate-800 p-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400">Squad Quota</div>
+          <div className="text-[10px] uppercase tracking-wider text-slate-400">Squad Slots</div>
           <div className="font-mono text-sm sm:text-base font-extrabold text-white mt-0.5">
             {summary.totalCount}/{myTeam.squad_size}
           </div>
           <div className="font-mono text-[10px] text-amber-300">
-            GK {summary.gkCount}/{myTeam.required_gk} • OUT {summary.outfieldCount}/
-            {myTeam.required_outfield}
+            {summary.remainingSlots === 0
+              ? 'Squad Full'
+              : `${summary.remainingSlots} slot${summary.remainingSlots === 1 ? '' : 's'} open`}
           </div>
         </div>
       </div>
@@ -434,7 +446,9 @@ export function TeamBidPage({
                     <span className="font-semibold text-white truncate">{p.full_name}</span>
                   </div>
                   <span className="font-mono font-bold text-emerald-400">
-                    {formatPoints(p.sold_price)}
+                    {p.is_retained
+                      ? `RETAINED${p.retention_role ? ` (${p.retention_role})` : ''}`
+                      : formatPoints(p.sold_price)}
                   </span>
                 </div>
               ))

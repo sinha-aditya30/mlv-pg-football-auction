@@ -95,7 +95,7 @@ export function App() {
       </main>
 
       <footer className="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
-        MLV Tournament Football Auction • Season 2026 (7-a-Side) • 5 Buildings • 2 GK + 8 Outfield
+        MLV Tournament Football Auction • Season 2026 (7-a-Side) • 5 Buildings • Up to 10 Players per Squad
       </footer>
 
       <RulebookModal open={rulebookOpen} onClose={() => setRulebookOpen(false)} />

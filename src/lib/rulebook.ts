@@ -3,6 +3,7 @@ import type {
   BidLogEntry,
   PitchPosition,
   Player,
+  RetentionRole,
   SquadCategory,
   Team,
   TeamBidEligibility,
@@ -14,8 +15,8 @@ export const TOURNAMENT_RULES = {
   FORMAT_LABEL: '7-a-Side',
   INITIAL_PURSE: 10000,
   SQUAD_SIZE: 10,
-  REQUIRED_GK: 2,
-  REQUIRED_OUTFIELD: 8,
+  REQUIRED_GK: 0,
+  REQUIRED_OUTFIELD: 0,
   MIN_BID_INCREMENT: 100,
   BID_INCREMENT: 100,
   MIN_BASE_PRICE: 100,
@@ -27,9 +28,46 @@ export const BUILDING_NAMES = [
   'Parmeshwar Niwas',
   'Shiv Niwas',
   'Ganesh Niwas',
-  'New Building',
-  'Mess Building',
+  'Kartikeya Niwas',
+  'Shankar Niwas',
 ] as const;
+
+export const OFFICIAL_TEAM_LEADERSHIP: Record<string, { captain: string; owner: string }> = {
+  'Parmeshwar Niwas': { captain: 'Mayank Raj', owner: 'Om Sharma' },
+  'Shiv Niwas': { captain: 'Khushagra', owner: 'Ritik Raj' },
+  'Ganesh Niwas': { captain: 'Ayush Barai', owner: 'Nitish' },
+  'Kartikeya Niwas': { captain: 'Ripon Roy', owner: 'Ashish Kumar' },
+  'Shankar Niwas': { captain: 'Shubham Tiwari', owner: 'Nalin' },
+};
+
+function matchesLeaderName(player: Player, leaderName: string, buildingName: string): boolean {
+  const pName = player.full_name.trim().toLowerCase();
+  const target = leaderName.trim().toLowerCase();
+  if (!pName || !target) return false;
+  if (pName === target) return true;
+  // For single-word names (e.g. Khushagra, Nitish, Nalin), also match first token within their building
+  if (!target.includes(' ') && player.building_name.trim().toLowerCase() === buildingName.toLowerCase()) {
+    return pName.startsWith(`${target} `);
+  }
+  return false;
+}
+
+export function findOfficialRetentionMatch(
+  player: Player,
+  teams: Team[]
+): { team: Team; role: RetentionRole } | null {
+  for (const [buildingName, leaders] of Object.entries(OFFICIAL_TEAM_LEADERSHIP)) {
+    const team = teams.find((t) => t.name.trim().toLowerCase() === buildingName.toLowerCase());
+    if (!team) continue;
+    if (matchesLeaderName(player, leaders.captain, buildingName)) {
+      return { team, role: 'Captain' };
+    }
+    if (matchesLeaderName(player, leaders.owner, buildingName)) {
+      return { team, role: 'Owner' };
+    }
+  }
+  return null;
+}
 
 export const PLAYING_STYLES_BY_POSITION: Record<PitchPosition, string[]> = {
   Goalkeeper: [
@@ -68,31 +106,31 @@ export interface OfficialRuleItem {
 export const OFFICIAL_RULES_LIST: OfficialRuleItem[] = [
   {
     number: 1,
-    title: 'Exact 10-Player Squad Mandate',
-    summary: 'Every participating building must finish with exactly 10 players.',
+    title: 'Up to 10-Player Squad Cap',
+    summary: 'Every participating building may build a squad of up to 10 players.',
     details:
-      'No team may finish below or above 10 players. Bidding locks automatically once a building reaches 10/10 squad capacity.',
+      'Teams can acquire up to 10 players with no mandatory role or goalkeeper quota. Bidding locks automatically once a building reaches 10/10 squad capacity.',
   },
   {
     number: 2,
-    title: '2 Goalkeepers + 8 Outfield Composition',
-    summary: 'Squads must contain exactly 2 Goalkeepers and 8 Outfield Players.',
+    title: 'Open Position Drafting (No Role Quota)',
+    summary: 'Teams can freely sign Goalkeepers, Defenders, Midfielders, or Forwards in any mix.',
     details:
-      'Teams with 2 Goalkeepers cannot bid on additional Goalkeepers, and teams with 8 Outfield players must reserve their remaining slots exclusively for Goalkeepers.',
+      'There is no compulsory goalkeeper or outfield quota. Captains and owners can bid on any available player regardless of position.',
   },
   {
     number: 3,
     title: '5 Buildings • 7-a-Side Tournament Format',
     summary: '5 MLV PG buildings compete in the Season 2026 7-a-Side Championship.',
     details:
-      'Matchday starting 7 consists of 1 Goalkeeper + 6 Outfield players drawn from each building’s 10-player auction roster.',
+      'Matchday starting 7 players are drawn from each building’s auction roster (up to 10 players per squad).',
   },
   {
     number: 4,
-    title: '10,000-Point Purse & 100/Slot Reserve Guardrail',
-    summary: 'Each building starts with 10,000 points and reserves 100 pts per remaining slot.',
+    title: '10,000-Point Purse Limit',
+    summary: 'Each building starts with 10,000 points for the auction.',
     details:
-      'At 0/10 players, 9 × 100 = 900 points are reserved (Max Bid: 9,100 PTS). No bid may exceed remaining purse or leave a building unable to fill remaining mandatory slots.',
+      'Bidding is validated strictly against each team’s remaining purse balance and 10-player squad cap.',
   },
   {
     number: 5,
@@ -103,10 +141,10 @@ export const OFFICIAL_RULES_LIST: OfficialRuleItem[] = [
   },
   {
     number: 6,
-    title: 'Unsold Pool & Quota Compliance',
-    summary: 'Unbid players move to Unsold; mandatory quotas are tracked live.',
+    title: 'Unsold Pool & Live Squad Tracking',
+    summary: 'Unbid players move to Unsold; squad counts and purses sync live.',
     details:
-      'Unsold players can be re-queued by the auctioneer. Any building with unfilled GK or Outfield quotas is flagged clearly until compliant.',
+      'Unsold players can be re-queued by the auctioneer for Round 2 bidding at any time.',
   },
 ];
 
@@ -126,28 +164,20 @@ export function getEffectiveMinBasePrice(players: Player[], activePlayerId?: str
 export function getTeamQuotaSummary(
   team: Team,
   players: Player[],
-  availablePoolCount = 0,
-  minBasePrice: number = TOURNAMENT_RULES.MIN_SLOT_RESERVE
+  _availablePoolCount = 0,
+  _minBasePrice: number = TOURNAMENT_RULES.MIN_SLOT_RESERVE
 ): TeamQuotaSummary {
   const squadPlayers = players.filter((p) => p.team_id === team.id && p.status === 'sold');
   const gkCount = squadPlayers.filter((p) => p.squad_category === 'Goalkeeper').length;
   const outfieldCount = squadPlayers.filter((p) => p.squad_category === 'Outfield').length;
   const totalCount = squadPlayers.length;
 
-  const remainingGK = Math.max(0, team.required_gk - gkCount);
-  const remainingOutfield = Math.max(0, team.required_outfield - outfieldCount);
+  const remainingGK = 0;
+  const remainingOutfield = 0;
   const remainingSlots = Math.max(0, team.squad_size - totalCount);
-  const isComplete = remainingSlots === 0 && remainingGK === 0 && remainingOutfield === 0;
-
-  const remainingSlotsAfterNext = Math.max(0, remainingSlots - 1);
-  const maxAllowedBid =
-    remainingSlots === 0
-      ? 0
-      : Math.max(0, team.remaining_purse - remainingSlotsAfterNext * minBasePrice);
-
-  const nearEnd = availablePoolCount > 0 && availablePoolCount <= 15;
-  const needsMandatoryAttention =
-    !isComplete && (nearEnd || (remainingGK > 0 && remainingSlots <= remainingGK + 1));
+  const isComplete = remainingSlots === 0;
+  const maxAllowedBid = remainingSlots === 0 ? 0 : team.remaining_purse;
+  const needsMandatoryAttention = false;
 
   return {
     team,
@@ -186,8 +216,7 @@ export function evaluateTeamBidEligibility(
   ).length;
   const summary = getTeamQuotaSummary(team, players, availableCount, minBasePrice);
   const isAlreadyHighestBidder = Boolean(highestBidderId && highestBidderId === team.id);
-  const remainingSlotsAfterThisBuy = Math.max(0, summary.remainingSlots - 1);
-  const reservedPurse = remainingSlotsAfterThisBuy * minBasePrice;
+  const reservedPurse = 0;
   const maxAllowedBid = summary.maxAllowedBid;
 
   if (!activePlayer) {
@@ -212,52 +241,6 @@ export function evaluateTeamBidEligibility(
     };
   }
 
-  if (activePlayer.squad_category === 'Goalkeeper') {
-    if (summary.remainingGK <= 0) {
-      return {
-        eligible: false,
-        reason: `GK quota full (${summary.gkCount}/${team.required_gk})`,
-        maxAllowedBid: 0,
-        reservedPurse,
-        isAlreadyHighestBidder,
-        summary,
-      };
-    }
-    const slotsAvailableAfterOutfield = summary.remainingSlots - summary.remainingOutfield;
-    if (slotsAvailableAfterOutfield <= 0) {
-      return {
-        eligible: false,
-        reason: `Reserve remaining slots for ${summary.remainingOutfield} Outfield`,
-        maxAllowedBid: 0,
-        reservedPurse,
-        isAlreadyHighestBidder,
-        summary,
-      };
-    }
-  } else {
-    if (summary.remainingOutfield <= 0) {
-      return {
-        eligible: false,
-        reason: `Outfield quota full (${summary.outfieldCount}/${team.required_outfield})`,
-        maxAllowedBid: 0,
-        reservedPurse,
-        isAlreadyHighestBidder,
-        summary,
-      };
-    }
-    const slotsAvailableAfterGK = summary.remainingSlots - summary.remainingGK;
-    if (slotsAvailableAfterGK <= 0) {
-      return {
-        eligible: false,
-        reason: `Must reserve slot(s) for ${summary.remainingGK} GK`,
-        maxAllowedBid: 0,
-        reservedPurse,
-        isAlreadyHighestBidder,
-        summary,
-      };
-    }
-  }
-
   if (isAlreadyHighestBidder) {
     return {
       eligible: false,
@@ -273,17 +256,6 @@ export function evaluateTeamBidEligibility(
     return {
       eligible: false,
       reason: `Exceeds purse (${team.remaining_purse.toLocaleString()} pts)`,
-      maxAllowedBid,
-      reservedPurse,
-      isAlreadyHighestBidder,
-      summary,
-    };
-  }
-
-  if (bidAmount > maxAllowedBid) {
-    return {
-      eligible: false,
-      reason: `Must reserve ${reservedPurse.toLocaleString()} pts for ${remainingSlotsAfterThisBuy} slot(s)`,
       maxAllowedBid,
       reservedPurse,
       isAlreadyHighestBidder,

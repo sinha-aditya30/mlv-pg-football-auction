@@ -63,12 +63,12 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
               <div className="text-[11px] text-slate-400">Points / team</div>
             </div>
             <div className="rounded-xl bg-[#090814] border border-amber-500/25 p-3">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Squad Mandate</div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Squad Limit</div>
               <div className="font-display text-xl font-bold text-white">
-                {TOURNAMENT_RULES.SQUAD_SIZE} Players
+                Up to {TOURNAMENT_RULES.SQUAD_SIZE}
               </div>
               <div className="text-[11px] text-cyan-300">
-                {TOURNAMENT_RULES.REQUIRED_GK} GK + {TOURNAMENT_RULES.REQUIRED_OUTFIELD} Outfield
+                Any Role / Position
               </div>
             </div>
             <div className="rounded-xl bg-[#090814] border border-amber-500/25 p-3">
@@ -101,8 +101,8 @@ export function RulebookModal({ open, onClose }: RulebookModalProps) {
           <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 flex items-start gap-2.5 text-xs text-emerald-200">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
             <span>
-              Quota guardrails (2 GK + 8 Outfield), 100-pt/slot purse reserves, and strict +100
-              increments are enforced across every bid action.
+              Total squad limit (up to {TOURNAMENT_RULES.SQUAD_SIZE} players of any role), remaining
+              purse balance, and strict +100 increments are enforced across every bid action.
             </span>
           </div>
 

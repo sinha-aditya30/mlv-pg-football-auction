@@ -1,4 +1,4 @@
-import type { PlayerStatus, SquadCategory } from '../types/auction';
+import type { PlayerStatus, RetentionRole, SquadCategory } from '../types/auction';
 
 const STATUS_STYLES: Record<PlayerStatus, { label: string; classes: string }> = {
   pending: {
@@ -19,7 +19,26 @@ const STATUS_STYLES: Record<PlayerStatus, { label: string; classes: string }> = 
   },
 };
 
-export function StatusBadge({ status, className = '' }: { status: PlayerStatus; className?: string }) {
+export function StatusBadge({
+  status,
+  isRetained = false,
+  retentionRole = null,
+  className = '',
+}: {
+  status: PlayerStatus;
+  isRetained?: boolean;
+  retentionRole?: RetentionRole | null;
+  className?: string;
+}) {
+  if (isRetained && status === 'sold') {
+    return (
+      <span
+        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-amber-500/20 text-amber-200 border-amber-400/50 ${className}`}
+      >
+        Retained{retentionRole ? ` (${retentionRole})` : ''}
+      </span>
+    );
+  }
   const cfg = STATUS_STYLES[status];
   return (
     <span

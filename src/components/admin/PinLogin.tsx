@@ -8,7 +8,7 @@ interface PinLoginProps {
 export const ADMIN_SESSION_KEY = 'mlv_pg_auction_admin_authed';
 
 export function getExpectedAdminPin(): string {
-  return (import.meta.env.VITE_ADMIN_PIN as string | undefined)?.trim() || '1234';
+  return (import.meta.env.VITE_ADMIN_PIN as string | undefined)?.trim() || 'Admin@2026';
 }
 
 export function PinLogin({ onSuccess }: PinLoginProps) {

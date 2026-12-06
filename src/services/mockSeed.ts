@@ -31,7 +31,8 @@ export const DEFAULT_FIVE_BUILDING_TEAMS: Omit<Team, 'id' | 'created_at'>[] = [
   {
     name: 'Parmeshwar Niwas',
     crest_key: 'parmeshwar',
-    captain: 'Rohan Verma',
+    captain: 'Mayank Raj',
+    owner: 'Om Sharma',
     color: '#3B82F6',
     initial_purse: TOURNAMENT_RULES.INITIAL_PURSE,
     remaining_purse: TOURNAMENT_RULES.INITIAL_PURSE,
@@ -42,7 +43,8 @@ export const DEFAULT_FIVE_BUILDING_TEAMS: Omit<Team, 'id' | 'created_at'>[] = [
   {
     name: 'Shiv Niwas',
     crest_key: 'shiv',
-    captain: 'Karan Patel',
+    captain: 'Khushagra',
+    owner: 'Ritik Raj',
     color: '#06B6D4',
     initial_purse: TOURNAMENT_RULES.INITIAL_PURSE,
     remaining_purse: TOURNAMENT_RULES.INITIAL_PURSE,
@@ -53,7 +55,8 @@ export const DEFAULT_FIVE_BUILDING_TEAMS: Omit<Team, 'id' | 'created_at'>[] = [
   {
     name: 'Ganesh Niwas',
     crest_key: 'ganesh',
-    captain: 'Siddharth Nair',
+    captain: 'Ayush Barai',
+    owner: 'Nitish',
     color: '#EF4444',
     initial_purse: TOURNAMENT_RULES.INITIAL_PURSE,
     remaining_purse: TOURNAMENT_RULES.INITIAL_PURSE,
@@ -62,9 +65,10 @@ export const DEFAULT_FIVE_BUILDING_TEAMS: Omit<Team, 'id' | 'created_at'>[] = [
     squad_size: TOURNAMENT_RULES.SQUAD_SIZE,
   },
   {
-    name: 'New Building',
-    crest_key: 'new',
-    captain: 'Vikram Joshi',
+    name: 'Kartikeya Niwas',
+    crest_key: 'kartikeya',
+    captain: 'Ripon Roy',
+    owner: 'Ashish Kumar',
     color: '#10B981',
     initial_purse: TOURNAMENT_RULES.INITIAL_PURSE,
     remaining_purse: TOURNAMENT_RULES.INITIAL_PURSE,
@@ -73,9 +77,10 @@ export const DEFAULT_FIVE_BUILDING_TEAMS: Omit<Team, 'id' | 'created_at'>[] = [
     squad_size: TOURNAMENT_RULES.SQUAD_SIZE,
   },
   {
-    name: 'Mess Building',
-    crest_key: 'mess',
-    captain: 'Arjun Deshmukh',
+    name: 'Shankar Niwas',
+    crest_key: 'shankar',
+    captain: 'Shubham Tiwari',
+    owner: 'Nalin',
     color: '#F59E0B',
     initial_purse: TOURNAMENT_RULES.INITIAL_PURSE,
     remaining_purse: TOURNAMENT_RULES.INITIAL_PURSE,
@@ -160,7 +165,7 @@ const SEED_PLAYERS: SeedPlayerDef[] = [
   {
     id: 'p-105',
     full_name: 'Vikram Joshi',
-    building_name: 'New Building',
+    building_name: 'Kartikeya Niwas',
     room_number: '402',
     phone: '9876543214',
     pitch_position: 'Defender',
@@ -174,7 +179,7 @@ const SEED_PLAYERS: SeedPlayerDef[] = [
   {
     id: 'p-106',
     full_name: 'Nikhil Rao',
-    building_name: 'Mess Building',
+    building_name: 'Shankar Niwas',
     room_number: '219',
     phone: '9876543215',
     pitch_position: 'Defender',
@@ -216,7 +221,7 @@ const SEED_PLAYERS: SeedPlayerDef[] = [
   {
     id: 'p-109',
     full_name: 'Pranav Iyer',
-    building_name: 'New Building',
+    building_name: 'Kartikeya Niwas',
     room_number: '108',
     phone: '9876543218',
     pitch_position: 'Midfielder',
@@ -230,7 +235,7 @@ const SEED_PLAYERS: SeedPlayerDef[] = [
   {
     id: 'p-110',
     full_name: 'Arjun Deshmukh',
-    building_name: 'Mess Building',
+    building_name: 'Shankar Niwas',
     room_number: '116',
     phone: '9876543219',
     pitch_position: 'Forward',
@@ -286,7 +291,7 @@ const SEED_PLAYERS: SeedPlayerDef[] = [
   {
     id: 'p-114',
     full_name: 'Aditya Bansal',
-    building_name: 'New Building',
+    building_name: 'Kartikeya Niwas',
     room_number: '315',
     phone: '9876543223',
     pitch_position: 'Defender',
@@ -300,7 +305,7 @@ const SEED_PLAYERS: SeedPlayerDef[] = [
   {
     id: 'p-115',
     full_name: 'Ishaan Chatterjee',
-    building_name: 'Mess Building',
+    building_name: 'Shankar Niwas',
     room_number: '309',
     phone: '9876543224',
     pitch_position: 'Midfielder',

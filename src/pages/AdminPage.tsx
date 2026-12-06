@@ -95,7 +95,7 @@ export function AdminPage({
               ADMIN CONTROL ROOM &amp; DATABASE RECORDS
             </h2>
             <p className="text-xs text-slate-400">
-              Organizer &amp; Auctioneer Console • Season 2026 (7-a-Side): 5 Buildings • 10 Players (2 GK + 8 Outfield) • 10,000 Purse
+              Organizer &amp; Auctioneer Console • Season 2026 (7-a-Side): 5 Buildings • Up to 10 Players per Team • 10,000 Purse
             </p>
           </div>
         </div>

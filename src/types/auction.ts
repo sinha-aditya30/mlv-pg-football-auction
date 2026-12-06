@@ -8,20 +8,30 @@ export type CropMode = 'circle' | 'square';
 
 export type PlayerStatus = 'pending' | 'approved' | 'sold' | 'unsold';
 
-export type BuildingCrestKey = 'parmeshwar' | 'shiv' | 'ganesh' | 'new' | 'mess' | 'default';
+export type BuildingCrestKey =
+  | 'parmeshwar'
+  | 'shiv'
+  | 'ganesh'
+  | 'new'
+  | 'mess'
+  | 'kartikeya'
+  | 'shankar'
+  | 'default';
 
 export const REGISTRATION_BUILDING_OPTIONS = [
   'Parmeshwar Niwas',
   'Shiv Niwas',
   'Ganesh Niwas',
-  'New Building',
-  'Mess Building',
+  'Kartikeya Niwas',
+  'Shankar Niwas',
   'Others',
 ] as const;
 
 export type RegistrationBuildingOption = (typeof REGISTRATION_BUILDING_OPTIONS)[number];
 
 export type DataProviderMode = 'local' | 'supabase';
+
+export type RetentionRole = 'Captain' | 'Owner';
 
 export interface Player {
   id: string;
@@ -39,6 +49,8 @@ export interface Player {
   base_price: number;
   status: PlayerStatus;
   sold_price: number | null;
+  is_retained?: boolean;
+  retention_role?: RetentionRole | null;
   team_id: string | null;
   created_at: string;
 }
@@ -50,6 +62,7 @@ export interface Team {
   name: string;
   crest_key: BuildingCrestKey;
   captain: string;
+  owner: string;
   color: string;
   initial_purse: number;
   remaining_purse: number;

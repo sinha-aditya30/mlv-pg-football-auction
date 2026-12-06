@@ -5,17 +5,18 @@
 
 create extension if not exists "pgcrypto";
 
--- 1. Teams Table (5 MLV PG buildings, 10,000-pt purse, 10 players: 2 GK + 8 Outfield)
+-- 1. Teams Table (5 MLV PG buildings, 10,000-pt purse, up to 10 players, no role quota)
 create table if not exists public.teams (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
   crest_key text not null default 'default',
   captain text not null default '',
+  owner text not null default '',
   color text not null default '#EAB308',
   initial_purse integer not null default 10000 check (initial_purse >= 0),
   remaining_purse integer not null default 10000 check (remaining_purse >= 0),
-  required_gk integer not null default 2 check (required_gk >= 0),
-  required_outfield integer not null default 8 check (required_outfield >= 0),
+  required_gk integer not null default 0 check (required_gk >= 0),
+  required_outfield integer not null default 0 check (required_outfield >= 0),
   squad_size integer not null default 10 check (squad_size > 0),
   created_at timestamptz not null default now()
 );
@@ -36,7 +37,9 @@ create table if not exists public.players (
   photo_url text,
   base_price integer not null default 100 check (base_price >= 100),
   status text not null default 'pending' check (status in ('pending', 'approved', 'sold', 'unsold')),
-  sold_price integer check (sold_price is null or sold_price >= 100),
+  sold_price integer check (sold_price is null or sold_price >= 0),
+  is_retained boolean not null default false,
+  retention_role text check (retention_role is null or retention_role in ('Captain', 'Owner')),
   team_id uuid references public.teams(id) on delete set null,
   created_at timestamptz not null default now()
 );

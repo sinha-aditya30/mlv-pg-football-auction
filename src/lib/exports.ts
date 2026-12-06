@@ -66,14 +66,13 @@ export function exportCompleteCsv(players: Player[], teams: Team[]): void {
     [
       'Building / Team',
       'Captain',
+      'Owner',
       'Initial Purse',
       'Total Spent',
       'Remaining Purse',
       'Max Bid',
-      'GK (Req 2)',
-      'Outfield (Req 8)',
-      'Total Squad (Req 10)',
-      'Compliance',
+      'Total Squad (Max 10)',
+      'Slots Status',
     ],
   ];
 
@@ -83,14 +82,13 @@ export function exportCompleteCsv(players: Player[], teams: Team[]): void {
     lines.push([
       team.name,
       team.captain || 'TBA',
+      team.owner || 'TBA',
       String(team.initial_purse),
       String(spent),
       String(team.remaining_purse),
       String(s.maxAllowedBid),
-      `${s.gkCount}/${team.required_gk}`,
-      `${s.outfieldCount}/${team.required_outfield}`,
       `${s.totalCount}/${team.squad_size}`,
-      s.isComplete ? 'COMPLIANT' : `NEEDS ${s.remainingGK} GK, ${s.remainingOutfield} OUT`,
+      s.isComplete ? 'FULL' : `${s.remainingSlots} SLOTS OPEN`,
     ]);
   }
 
@@ -159,14 +157,13 @@ export function exportCompleteExcel(players: Player[], teams: Team[]): void {
     return {
       Building: team.name,
       Captain: team.captain || 'TBA',
+      Owner: team.owner || 'TBA',
       'Initial Purse': team.initial_purse,
       'Total Spent': Math.max(0, team.initial_purse - team.remaining_purse),
       'Remaining Purse': team.remaining_purse,
       'Max Bid': s.maxAllowedBid,
-      GK: `${s.gkCount}/${team.required_gk}`,
-      Outfield: `${s.outfieldCount}/${team.required_outfield}`,
       'Squad Total': `${s.totalCount}/${team.squad_size}`,
-      Status: s.isComplete ? 'COMPLIANT' : `Needs ${s.remainingGK} GK, ${s.remainingOutfield} OUT`,
+      Status: s.isComplete ? 'FULL' : `${s.remainingSlots} Slots Open`,
     };
   });
   XLSX.utils.book_append_sheet(
@@ -254,7 +251,7 @@ export function exportCompletePdf(players: Player[], teams: Team[]): void {
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
   doc.text(
-    `Complete Official Admin Report • Generated ${new Date().toLocaleString()} • 10,000 Purse • 2 GK + 8 Outfield`,
+    `Complete Official Admin Report • Generated ${new Date().toLocaleString()} • 10,000 Purse • Up to 10 Players`,
     36,
     54
   );
@@ -262,19 +259,18 @@ export function exportCompletePdf(players: Player[], teams: Team[]): void {
   // Summary Table
   autoTable(doc, {
     startY: 92,
-    head: [['Building Team', 'Captain', 'Remaining', 'Spent', 'GK', 'Outfield', 'Total', 'Status']],
+    head: [['Building Team', 'Captain', 'Owner', 'Remaining', 'Spent', 'Total', 'Status']],
     body: teams.map((team) => {
       const s = getTeamQuotaSummary(team, players, avail, minBase);
       const spent = Math.max(0, team.initial_purse - team.remaining_purse);
       return [
         team.name,
         team.captain || 'TBA',
+        team.owner || 'TBA',
         `${team.remaining_purse.toLocaleString()}`,
         `${spent.toLocaleString()}`,
-        `${s.gkCount}/${team.required_gk}`,
-        `${s.outfieldCount}/${team.required_outfield}`,
         `${s.totalCount}/${team.squad_size}`,
-        s.isComplete ? 'Compliant' : `Needs ${s.remainingGK} GK, ${s.remainingOutfield} OUT`,
+        s.isComplete ? 'Full' : `${s.remainingSlots} Open`,
       ];
     }),
     styles: { fontSize: 8.5, cellPadding: 5 },
@@ -345,8 +341,8 @@ export function exportTeamCsv(team: Team, players: Player[]): void {
       String(spent),
       'Max Bid',
       String(s.maxAllowedBid),
-      'Quotas',
-      `GK ${s.gkCount}/${team.required_gk}, Outfield ${s.outfieldCount}/${team.required_outfield}`,
+      'Squad',
+      `${s.totalCount}/${team.squad_size}`,
     ],
     [],
     ['#', 'Full Name', 'Category', 'Position', 'Preferred Foot', 'Home Building', 'Room', 'Phone', 'Sold Price'],
@@ -393,8 +389,6 @@ export function exportTeamExcel(team: Team, players: Player[]): void {
       'Total Spent': spent,
       'Remaining Purse': team.remaining_purse,
       'Max Bid': s.maxAllowedBid,
-      GK: `${s.gkCount}/${team.required_gk}`,
-      Outfield: `${s.outfieldCount}/${team.required_outfield}`,
       Squad: `${s.totalCount}/${team.squad_size}`,
     },
   ];
@@ -456,7 +450,7 @@ export function exportTeamPdf(team: Team, players: Player[]): void {
     52
   );
   doc.text(
-    `Quotas: GK ${s.gkCount}/${team.required_gk}, Outfield ${s.outfieldCount}/${team.required_outfield} • Captain: ${team.captain || 'TBA'}`,
+    `Squad: ${s.totalCount}/${team.squad_size} (${s.remainingSlots === 0 ? 'Full' : `${s.remainingSlots} Open`}) • Captain: ${team.captain || 'TBA'}`,
     36,
     67
   );
